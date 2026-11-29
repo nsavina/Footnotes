@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from footnotes import greet
 from footnotes.db import engine, get_session
+from footnotes.routers import router
 
 
 @asynccontextmanager
@@ -19,6 +20,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Footnotes", lifespan=lifespan)
+app.include_router(router)
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
@@ -37,6 +39,7 @@ async def health(session: SessionDep) -> JSONResponse:
             status_code=503,
             content={"status": "error", "database": "unavailable"},
         )
+
     return JSONResponse(content={"status": "ok", "database": "ok"})
 
 
