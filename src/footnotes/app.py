@@ -8,7 +8,6 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from footnotes import greet
 from footnotes.db import engine, get_session
 from footnotes.routers import router
 
@@ -41,8 +40,3 @@ async def health(session: SessionDep) -> JSONResponse:
         )
 
     return JSONResponse(content={"status": "ok", "database": "ok"})
-
-
-@app.get("/hello")
-def hello(name: str = "world") -> dict[str, str]:
-    return {"message": greet(name)}

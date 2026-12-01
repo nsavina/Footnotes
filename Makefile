@@ -1,4 +1,4 @@
-.PHONY: help install run dev test test-unit test-integration test-db db db-down migrate migration docker-build docker-run clean
+.PHONY: help install dev test test-unit test-integration test-db db db-down migrate migration docker-build docker-run clean
 TEST_DATABASE_URL = postgresql+asyncpg://footnotes:footnotes@localhost:5433/footnotes_test
 
 help: ## Show available commands
@@ -6,9 +6,6 @@ help: ## Show available commands
 
 install: ## Create .venv and install dependencies
 	uv sync
-
-run: ## Run the app
-	uv run footnotes
 
 dev: ## Run the API with auto-reload on http://localhost:8000
 	uv run uvicorn footnotes.app:app --reload

@@ -32,14 +32,3 @@ async def test_health_reports_unavailable_database(client):
     response = await client.get("/health")
     assert response.status_code == 503
     assert response.json() == {"status": "error", "database": "unavailable"}
-
-
-async def test_hello_default(client):
-    response = await client.get("/hello")
-    assert response.status_code == 200
-    assert response.json() == {"message": "Hello, world!"}
-
-
-async def test_hello_with_name(client):
-    response = await client.get("/hello", params={"name": "Footnotes"})
-    assert response.json() == {"message": "Hello, Footnotes!"}

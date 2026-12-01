@@ -32,7 +32,6 @@ Then open http://localhost:8000/docs for the interactive API docs.
 | -------------- | --------------------------------------------- |
 | `make install` | Create `.venv` and install dependencies       |
 | `make dev`     | Run the API on http://localhost:8000 with reload |
-| `make run`     | Run the CLI entry point (prints a greeting)   |
 | `make test`    | Run the test suite (needs `make db`)          |
 | `make db`      | Start PostgreSQL in Docker                    |
 | `make db-down` | Stop Docker containers, keep the data         |
@@ -49,13 +48,12 @@ Then open http://localhost:8000/docs for the interactive API docs.
 | ------ | --------- | ------------------------------------ |
 | GET    | `/`       | Redirects to `/docs`                 |
 | GET    | `/health` | Health check incl. database, 503 if the database is down |
-| GET    | `/hello`  | Greeting, optional `?name=` query    |
 
 ## Project structure
 
 ```
 src/footnotes/
-  __init__.py   # greet() and CLI entry point
+  __init__.py   # marks the folder as a package (empty)
   app.py        # FastAPI app and routes
   config.py     # settings from env / .env
   db.py         # SQLAlchemy engine, session, Base for models
