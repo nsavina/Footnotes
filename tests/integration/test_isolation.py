@@ -7,7 +7,7 @@ pytestmark = pytest.mark.anyio
 
 
 async def test_first_creates_account(test_db):
-    test_db.add(Account(name="Надя", email="n@example.com"))
+    test_db.add(Account(name="Name", email="n@example.com"))
     await test_db.flush()
 
     result = await test_db.scalars(select(Account))
