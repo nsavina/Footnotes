@@ -2,7 +2,7 @@
 
 Routes shared by friends: describe a walk or a trip in your own words, attach photos, and let an AI agent turn it into steps with real places that friends can find, comment on and improve.
 
-> Early stage. Right now the project is a FastAPI skeleton with tests.
+> Early stage. Right now the project has account CRUD on FastAPI and PostgreSQL, covered by unit and integration tests.
 
 ## Stack
 
@@ -32,7 +32,10 @@ Then open http://localhost:8000/docs for the interactive API docs.
 | -------------- | --------------------------------------------- |
 | `make install` | Create `.venv` and install dependencies       |
 | `make dev`     | Run the API on http://localhost:8000 with reload |
-| `make test`    | Run the test suite (needs `make db`)          |
+| `make test`    | Run all tests (needs `make db` and `make test-db`) |
+| `make test-unit` | Run unit tests, no database needed          |
+| `make test-integration` | Run integration tests (needs `make db` and `make test-db`) |
+| `make test-db` | Create the test database if missing and apply migrations to it |
 | `make db`      | Start PostgreSQL in Docker                    |
 | `make db-down` | Stop Docker containers, keep the data         |
 | `make migrate` | Apply database migrations                     |
@@ -48,20 +51,43 @@ Then open http://localhost:8000/docs for the interactive API docs.
 | ------ | --------- | ------------------------------------ |
 | GET    | `/`       | Redirects to `/docs`                 |
 | GET    | `/health` | Health check incl. database, 503 if the database is down |
+| POST   | `/accounts` | Create an account, 409 if the email is taken |
+| GET    | `/accounts/{id}` | Get an account, 404 if not found |
+| PATCH  | `/accounts/{id}` | Update the sent fields, 404 / 409 |
+| DELETE | `/accounts/{id}` | Delete an account, 204, 404 if not found |
 
 ## Project structure
 
 ```
 src/footnotes/
-  __init__.py   # marks the folder as a package (empty)
-  app.py        # FastAPI app and routes
-  config.py     # settings from env / .env
-  db.py         # SQLAlchemy engine, session, Base for models
-migrations/     # Alembic migrations
-tests/          # pytest tests
+  __init__.py      # marks the folder as a package (empty)
+  app.py           # FastAPI app, /health, router wiring
+  config.py        # settings from env / .env
+  db.py            # SQLAlchemy engine, session per request, Base for models
+  models.py        # SQLAlchemy models (database tables)
+  schemas.py       # Pydantic schemas (request and response bodies)
+  repositories.py  # database queries
+  services.py      # business rules and domain errors
+  dependencies.py  # FastAPI dependencies that build services
+  routers.py       # HTTP endpoints, errors mapped to status codes
+migrations/        # Alembic migrations
+tests/
+  conftest.py      # fixtures shared by all tests
+  unit/            # service tests with a fake repository, no database
+  integration/     # tests over HTTP against the test database
 compose.yaml    # PostgreSQL (and the API) for local Docker
 pyproject.toml  # project metadata, dependencies, tool config
 uv.lock         # locked dependency versions
+```
+
+## Tests
+
+Unit tests run without any infrastructure. Integration tests use a separate database, `footnotes_test`, on the same PostgreSQL server, and roll back after each test.
+
+```sh
+make db        # start PostgreSQL
+make test-db   # create the test database and apply migrations (repeat after each new migration)
+make test      # run everything
 ```
 
 ## Dependencies
