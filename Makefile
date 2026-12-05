@@ -23,8 +23,11 @@ test-db: ## Create the test database (if missing) and apply migrations
 	docker compose exec db createdb -U footnotes footnotes_test || true
 	DATABASE_URL=$(TEST_DATABASE_URL) uv run alembic upgrade head
 
-db: ## Start PostgreSQL in Docker (in the background)
-	docker compose up -d --wait db
+storage: ## Create the storage bucket (if missing) and make it publicly readable
+	uv run python scripts/init_storage.py
+
+db: ## Start PostgreSQL and S3 in Docker (in the background)
+	docker compose up -d --wait db s3
 
 db-down: ## Stop Docker containers (database data is kept)
 	docker compose down

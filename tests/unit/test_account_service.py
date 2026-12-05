@@ -4,7 +4,14 @@ import pytest
 
 from footnotes.models import Account
 from footnotes.schemas import AccountCreate, AccountUpdate
-from footnotes.services import AccountNotFound, AccountService, EmailAlreadyTaken
+from footnotes.services import (
+    MAX_AVATAR_SIZE,
+    AccountNotFound,
+    AccountService,
+    AvatarTooLarge,
+    EmailAlreadyTaken,
+    UnsupportedAvatarType,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -35,12 +42,14 @@ class FakeAccountRepository:
 
 
 @pytest.fixture
-def service() -> AccountService:
-    return AccountService(FakeAccountRepository())
+def service(storage) -> AccountService:
+    return AccountService(FakeAccountRepository(), storage)
 
 
 async def test_create_returns_account_with_id(service: AccountService) -> None:
-    account = await service.create(AccountCreate(name="Name", email="name@example.com"))
+    data = AccountCreate(name="Name", email="name@example.com")
+
+    account = await service.create(data)
 
     assert account.id is not None
     assert account.email == "name@example.com"
@@ -54,12 +63,15 @@ async def test_create_rejects_taken_email(service: AccountService) -> None:
 
 
 async def test_get_unknown_id_raises_not_found(service):
+    unknown_id = uuid.uuid4()
+
     with pytest.raises(AccountNotFound):
-        await service.get(uuid.uuid4())
+        await service.get(unknown_id)
 
 
 async def test_update_changes_only_sent_fields(service):
     account = await service.create(AccountCreate(name="Name", email="name@example.com"))
+
     updated = await service.update(account.id, AccountUpdate(name="New Name"))
 
     assert updated.name == "New Name"
@@ -78,18 +90,78 @@ async def test_update_rejects_email_of_another_account(service):
         await service.update(account1.id, AccountUpdate(email=account2.email))
 
 
+async def test_update_allows_own_email(service):
+    account = await service.create(AccountCreate(name="Name", email="name@example.com"))
+
+    updated = await service.update(
+        account.id, AccountUpdate(name="New Name", email="name@example.com")
+    )
+
+    assert updated.name == "New Name"
+
+
 async def test_delete_removes_account(service):
     account = await service.create(AccountCreate(name="Name", email="name@example.com"))
+
     await service.delete(account.id)
 
     with pytest.raises(AccountNotFound):
         await service.get(account.id)
 
 
-async def test_update_allows_own_email(service):
+async def test_set_avatar_saves_file_and_key(service, storage):
     account = await service.create(AccountCreate(name="Name", email="name@example.com"))
-    updated = await service.update(
-        account.id, AccountUpdate(name="New Name", email="name@example.com")
-    )
 
-    assert updated.name == "New Name"
+    updated = await service.set_avatar(account.id, b"test", "image/jpeg")
+
+    assert updated.avatar_key.startswith("avatars/")
+    assert updated.avatar_key.endswith(".jpg")
+    assert storage.files[updated.avatar_key] == b"test"
+
+
+async def test_set_avatar_replaces_old_file(service, storage):
+    account = await service.create(AccountCreate(name="Name", email="name@example.com"))
+    first = await service.set_avatar(account.id, b"test", "image/jpeg")
+    old_key = first.avatar_key
+
+    second = await service.set_avatar(account.id, b"test2", "image/jpeg")
+
+    assert second.avatar_key != old_key
+    assert old_key not in storage.files
+    assert storage.files[second.avatar_key] == b"test2"
+
+
+async def test_set_avatar_rejects_unsupported_type(service, storage):
+    account = await service.create(AccountCreate(name="Name", email="name@example.com"))
+
+    with pytest.raises(UnsupportedAvatarType):
+        await service.set_avatar(account.id, b"test", "image/gif")
+
+    assert account.avatar_key is None
+
+
+async def test_set_avatar_rejects_too_large(service, storage):
+    account = await service.create(AccountCreate(name="Name", email="name@example.com"))
+    too_large = b"x" * (MAX_AVATAR_SIZE + 1)
+
+    with pytest.raises(AvatarTooLarge):
+        await service.set_avatar(account.id, too_large, "image/jpeg")
+
+    assert account.avatar_key is None
+
+
+async def test_set_avatar_for_unknown_account_raises_not_found(service, storage):
+    unknown_id = uuid.uuid4()
+
+    with pytest.raises(AccountNotFound):
+        await service.set_avatar(unknown_id, b"test", "image/jpeg")
+
+
+async def test_delete_removes_avatar_file(service, storage):
+    account = await service.create(AccountCreate(name="Name", email="name@example.com"))
+
+    await service.set_avatar(account.id, b"test", "image/jpeg")
+    await service.delete(account.id)
+
+    assert account.avatar_key is not None
+    assert storage.files.get(account.avatar_key) is None

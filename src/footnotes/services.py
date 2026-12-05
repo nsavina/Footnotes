@@ -3,6 +3,22 @@ import uuid
 from footnotes.models import Account
 from footnotes.repositories import AccountRepository
 from footnotes.schemas import AccountCreate, AccountUpdate
+from footnotes.storage import ObjectStorage
+
+AVATAR_EXTENSIONS = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+}
+MAX_AVATAR_SIZE = 5 * 1024 * 1024
+
+
+class UnsupportedAvatarType(Exception):
+    pass
+
+
+class AvatarTooLarge(Exception):
+    pass
 
 
 class AccountNotFound(Exception):
@@ -14,8 +30,9 @@ class EmailAlreadyTaken(Exception):
 
 
 class AccountService:
-    def __init__(self, accounts: AccountRepository) -> None:
+    def __init__(self, accounts: AccountRepository, storage: ObjectStorage) -> None:
         self.accounts = accounts
+        self.storage = storage
 
     async def create(self, data: AccountCreate) -> Account:
         if await self.accounts.get_by_email(data.email) is not None:
@@ -43,3 +60,27 @@ class AccountService:
     async def delete(self, account_id: uuid.UUID) -> None:
         account = await self.get(account_id)
         await self.accounts.delete(account)
+        if account.avatar_key is not None:
+            await self.storage.delete(account.avatar_key)
+
+    async def set_avatar(
+        self, account_id: uuid.UUID, content: bytes, content_type: str
+    ) -> Account:
+        account = await self.get(account_id)
+
+        extension = AVATAR_EXTENSIONS.get(content_type)
+        if extension is None:
+            raise UnsupportedAvatarType(content_type)
+        if len(content) > MAX_AVATAR_SIZE:
+            raise AvatarTooLarge(len(content))
+
+        key = f"avatars/{uuid.uuid4()}.{extension}"
+        await self.storage.save(key, content, content_type)
+
+        old_key = account.avatar_key
+        account.avatar_key = key
+        account = await self.accounts.save(account)
+
+        if old_key is not None:
+            await self.storage.delete(old_key)
+        return account

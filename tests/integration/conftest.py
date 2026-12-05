@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from footnotes.app import app
 from footnotes.db import engine, get_session
+from footnotes.dependencies import get_storage
 
 
 @pytest.fixture
@@ -22,11 +23,13 @@ async def test_db():
 
 
 @pytest.fixture
-async def client(test_db):
+async def client(test_db, storage):
     async def override_get_session():
         yield test_db
 
     app.dependency_overrides[get_session] = override_get_session
+    app.dependency_overrides[get_storage] = lambda: storage
+
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as c:

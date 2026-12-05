@@ -11,9 +11,11 @@ async def test_first_creates_account(test_db):
     await test_db.flush()
 
     result = await test_db.scalars(select(Account))
+
     assert len(result.all()) == 1
 
 
 async def test_second_sees_empty_table(test_db):
     result = await test_db.scalars(select(Account))
+
     assert len(result.all()) == 0

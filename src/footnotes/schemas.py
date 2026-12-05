@@ -39,5 +39,6 @@ class AccountRead(BaseModel):
     name: str
     email: str
     bio: str | None
+    avatar_url: str | None = None
     created_at: datetime
     updated_at: datetime
