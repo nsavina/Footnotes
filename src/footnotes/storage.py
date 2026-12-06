@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Any, Protocol
 
 import aioboto3
 from botocore.config import Config
@@ -29,7 +29,7 @@ class S3ObjectStorage:
         self._public_url = public_url.rstrip("/")
         self._session = aioboto3.Session()
 
-    def _client(self):
+    def _client(self) -> Any:
         return self._session.client(
             "s3",
             endpoint_url=self._endpoint_url,

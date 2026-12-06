@@ -1,4 +1,4 @@
-.PHONY: help install dev test test-unit test-integration test-db db db-down migrate migration docker-build docker-run clean
+.PHONY: lint lint-fix help install dev test test-unit test-integration test-db db db-down migrate migration docker-build docker-run clean
 TEST_DATABASE_URL = postgresql+asyncpg://footnotes:footnotes@localhost:5433/footnotes_test
 
 help: ## Show available commands
@@ -47,3 +47,13 @@ docker-run: ## Run API + PostgreSQL in Docker on http://localhost:8000
 clean: ## Remove .venv and caches
 	rm -rf .venv .pytest_cache
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
+
+lint: ## Check formatting and lint rules (no changes)
+	uv run ruff format --check .
+	uv run ruff check .
+	uv run mypy
+
+lint-fix: ## Format code and apply safe lint fixes
+	uv run ruff format .
+	uv run ruff check --fix .
+	uv run mypy
