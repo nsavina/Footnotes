@@ -39,7 +39,7 @@ migration: ## Create a migration from model changes: make migration m="add users
 	uv run alembic revision --autogenerate -m "$(m)"
 
 docker-build: ## Build the Docker image
-	docker build -t footnotes .
+	docker build --target runtime -t footnotes .
 
 docker-run: ## Run API + PostgreSQL in Docker on http://localhost:8000
 	docker compose up --build
