@@ -44,6 +44,12 @@ docker-build: ## Build the Docker image
 docker-run: ## Run API + PostgreSQL in Docker on http://localhost:8000
 	docker compose up --build
 
+docker-test: ## Run all tests in containers; the stack is removed afterwards
+	@docker compose -f compose.test.yaml run --rm --build tests; \
+	status=$$?; \
+	docker compose -f compose.test.yaml down; \
+	exit $$status
+
 clean: ## Remove .venv and caches
 	rm -rf .venv .pytest_cache
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +

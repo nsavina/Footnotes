@@ -1,0 +1,28 @@
+name: footnotes-test
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: footnotes
+      POSTGRES_PASSWORD: footnotes
+      POSTGRES_DB: footnotes_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U footnotes -d footnotes_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  tests:
+    build:
+      context: .
+      target: dev
+    command: sh -c "alembic upgrade head && pytest"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://footnotes:footnotes@db:5432/footnotes_test
+    volumes:
+      - ./tests:/app/tests
+    depends_on:
+      db:
+        condition: service_healthy
