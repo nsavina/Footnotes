@@ -50,9 +50,12 @@ class AccountService:
         account = await self.get(account_id)
         changes = data.model_dump(exclude_unset=True)
         new_email = changes.get("email")
-        if new_email is not None and new_email != account.email:
-            if await self.accounts.get_by_email(new_email) is not None:
-                raise EmailAlreadyTaken(new_email)
+        if (
+            new_email is not None
+            and new_email != account.email
+            and await self.accounts.get_by_email(new_email) is not None
+        ):
+            raise EmailAlreadyTaken(new_email)
         for field, value in changes.items():
             setattr(account, field, value)
         return await self.accounts.save(account)

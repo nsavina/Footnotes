@@ -19,14 +19,14 @@ class AccountUpdate(BaseModel):
 
     @field_validator("name", "email")
     @classmethod
-    def must_not_be_null(cls, value):
+    def must_not_be_null(cls, value: str | None) -> str:
         if value is None:
             raise ValueError("must not be null")
         return value
 
     @field_validator("bio")
     @classmethod
-    def must_not_be_too_long(cls, value):
+    def must_not_be_too_long(cls, value: str | None) -> str | None:
         if value is not None and len(value) > 500:
             raise ValueError("must not be too long")
         return value
