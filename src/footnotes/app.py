@@ -49,6 +49,9 @@ async def request_context(
                 "duration_ms": round((time.perf_counter() - started) * 1000, 1),
             },
         )
+    except Exception:
+        logger.exception("request failed")
+        raise
     finally:
         request_id_var.reset(token)
 
