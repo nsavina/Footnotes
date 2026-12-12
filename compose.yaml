@@ -24,6 +24,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://footnotes:footnotes@db:5432/footnotes
       S3_ENDPOINT_URL: http://s3:9000
+      JSON_LOGS: "true"
     ports:
       - "8000:8000"
     depends_on:

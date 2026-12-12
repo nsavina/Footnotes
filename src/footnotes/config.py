@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     s3_bucket: str = "footnotes"
     s3_public_url: str = "http://localhost:9000/footnotes"
 
+    json_logs: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:

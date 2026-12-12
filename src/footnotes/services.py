@@ -1,9 +1,12 @@
+import logging
 import uuid
 
 from footnotes.models import Account
 from footnotes.repositories import AccountRepository
 from footnotes.schemas import AccountCreate, AccountUpdate
 from footnotes.storage import ObjectStorage
+
+logger = logging.getLogger(__name__)
 
 AVATAR_EXTENSIONS = {
     "image/jpeg": "jpg",
