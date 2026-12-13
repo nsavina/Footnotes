@@ -5,22 +5,25 @@ import aioboto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from footnotes.config import settings
+from footnotes.config import get_settings
 
-PUBLIC_READ_POLICY = {
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Effect": "Allow",
-            "Principal": "*",
-            "Action": ["s3:GetObject"],
-            "Resource": [f"arn:aws:s3:::{settings.s3_bucket}/*"],
-        }
-    ],
-}
+
+def public_read_policy(bucket: str) -> dict[str, object]:
+    return {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Principal": "*",
+                "Action": ["s3:GetObject"],
+                "Resource": [f"arn:aws:s3:::{bucket}/*"],
+            }
+        ],
+    }
 
 
 async def main() -> None:
+    settings = get_settings()
     session = aioboto3.Session()
     async with session.client(
         "s3",
@@ -39,7 +42,8 @@ async def main() -> None:
             print(f"bucket {settings.s3_bucket} already exists")
 
         await s3.put_bucket_policy(
-            Bucket=settings.s3_bucket, Policy=json.dumps(PUBLIC_READ_POLICY)
+            Bucket=settings.s3_bucket,
+            Policy=json.dumps(public_read_policy(settings.s3_bucket)),
         )
         print("public read policy applied")
 

@@ -7,7 +7,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 import footnotes.models  # noqa: F401
-from footnotes.config import settings
+from footnotes.config import get_settings
 from footnotes.db import Base
 
 # this is the Alembic Config object, which provides
@@ -20,7 +20,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Database URL from DATABASE_URL / .env ("%" escaped for configparser)
-config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 # Models register their tables on Base.metadata; import model modules
 # in footnotes.db (or here) so autogenerate can see them

@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,5 +18,9 @@ class Settings(BaseSettings):
     s3_bucket: str = "footnotes"
     s3_public_url: str = "http://localhost:9000/footnotes"
 
+    json_logs: bool = False
 
-settings = Settings()
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

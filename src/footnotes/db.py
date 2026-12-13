@@ -4,10 +4,10 @@ from sqlalchemy import MetaData
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
-from footnotes.config import settings
+from footnotes.config import get_settings
 
 engine = create_async_engine(
-    settings.database_url,
+    get_settings().database_url,
     pool_pre_ping=True,
     connect_args={"timeout": 5},
 )

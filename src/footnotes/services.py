@@ -1,9 +1,12 @@
+import logging
 import uuid
 
 from footnotes.models import Account
 from footnotes.repositories import AccountRepository
 from footnotes.schemas import AccountCreate, AccountUpdate
 from footnotes.storage import ObjectStorage
+
+logger = logging.getLogger(__name__)
 
 AVATAR_EXTENSIONS = {
     "image/jpeg": "jpg",
@@ -38,7 +41,9 @@ class AccountService:
         if await self.accounts.get_by_email(data.email) is not None:
             raise EmailAlreadyTaken(data.email)
         account = Account(**data.model_dump())
-        return await self.accounts.create(account)
+        account = await self.accounts.create(account)
+        logger.info("account created", extra={"account_id": account.id})
+        return account
 
     async def get(self, account_id: uuid.UUID) -> Account:
         account = await self.accounts.get_by_id(account_id)
