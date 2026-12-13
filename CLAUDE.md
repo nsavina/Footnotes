@@ -43,13 +43,15 @@ Use the Makefile targets instead of calling `uv`, `pytest`, `ruff`, `mypy` or
 
 ## Code layout
 
-All application code is in `src/footnotes/`:
+All application code is in `src/footnotes/`. Each feature is a module with the
+same files; `accounts/` is the first one:
 
-- `routers.py` — HTTP only: paths, schemas, mapping domain errors to HTTP errors
-- `services.py` — business rules; no FastAPI imports, no commit / rollback
-- `repositories.py` — database queries through the session; no commit / rollback
-- `models.py` — SQLAlchemy tables
-- `schemas.py` — Pydantic request and response schemas
+- `accounts/routers.py` — HTTP only: paths, schemas, mapping domain errors to HTTP errors
+- `accounts/services.py` — business rules; no FastAPI imports, no commit / rollback
+- `accounts/repositories.py` — database queries through the session; no commit / rollback
+- `accounts/domain.py` — domain objects passed between the layers
+- `accounts/models.py` — SQLAlchemy tables; used only by the repository
+- `accounts/schemas.py` — Pydantic request and response schemas; used only by the router
 - `dependencies.py` — wiring: session → repository → service
 - `db.py` — engine and the request-scoped session, which commits or rolls back
 

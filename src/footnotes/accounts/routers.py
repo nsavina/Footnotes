@@ -2,15 +2,15 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, UploadFile
 
-import footnotes.domain as domain
-from footnotes.dependencies import AccountServiceDep, StorageDep
-from footnotes.schemas import AccountCreate, AccountRead, AccountUpdate
-from footnotes.services import (
+import footnotes.accounts.domain as domain
+from footnotes.accounts.schemas import AccountCreate, AccountRead, AccountUpdate
+from footnotes.accounts.services import (
     AccountNotFound,
     AvatarTooLarge,
     EmailAlreadyTaken,
     UnsupportedAvatarType,
 )
+from footnotes.dependencies import AccountServiceDep, StorageDep
 from footnotes.storage import ObjectStorage
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])

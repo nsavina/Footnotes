@@ -3,10 +3,10 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from footnotes.accounts.repositories import AccountRepository
+from footnotes.accounts.services import AccountService
 from footnotes.config import get_settings
 from footnotes.db import get_session
-from footnotes.repositories import AccountRepository
-from footnotes.services import AccountService
 from footnotes.storage import ObjectStorage, S3ObjectStorage
 
 

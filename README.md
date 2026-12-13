@@ -70,13 +70,15 @@ src/footnotes/
   app.py           # FastAPI app, /health, router wiring
   config.py        # settings from env / .env
   db.py            # SQLAlchemy engine, session per request, Base for models
-  models.py        # SQLAlchemy models (database tables)
-  schemas.py       # Pydantic schemas (request and response bodies)
-  repositories.py  # database queries
-  services.py      # business rules and domain errors
   storage.py       # ObjectStorage interface and its S3 implementation
   dependencies.py  # FastAPI dependencies that build services and the storage
-  routers.py       # HTTP endpoints, errors mapped to status codes
+  accounts/
+    domain.py        # domain objects passed between the layers
+    models.py        # SQLAlchemy models (database tables)
+    schemas.py       # Pydantic schemas (request and response bodies)
+    repositories.py  # database queries
+    services.py      # business rules and domain errors
+    routers.py       # HTTP endpoints, errors mapped to status codes
 migrations/        # Alembic migrations
 scripts/
   init_storage.py  # creates the bucket and applies the public-read policy

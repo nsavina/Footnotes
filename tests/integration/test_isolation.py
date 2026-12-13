@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy import select
 
-from footnotes.models import Account
+from footnotes.accounts.models import Account
 
 pytestmark = pytest.mark.anyio
 

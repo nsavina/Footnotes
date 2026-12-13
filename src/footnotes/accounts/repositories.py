@@ -3,8 +3,8 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from footnotes.domain import Account, AccountCreate
-from footnotes.models import Account as AccountModel
+from footnotes.accounts.domain import Account, AccountCreate
+from footnotes.accounts.models import Account as AccountModel
 
 
 def map_model_to_entity(model: AccountModel) -> Account:
