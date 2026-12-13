@@ -2,8 +2,8 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, UploadFile
 
+import footnotes.domain as domain
 from footnotes.dependencies import AccountServiceDep, StorageDep
-from footnotes.models import Account
 from footnotes.schemas import AccountCreate, AccountRead, AccountUpdate
 from footnotes.services import (
     AccountNotFound,
@@ -16,7 +16,7 @@ from footnotes.storage import ObjectStorage
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
 
-def to_read(account: Account, storage: ObjectStorage) -> AccountRead:
+def to_read(account: domain.Account, storage: ObjectStorage) -> AccountRead:
     data = AccountRead.model_validate(account)
     if account.avatar_key is not None:
         data.avatar_url = storage.url(account.avatar_key)
@@ -24,11 +24,14 @@ def to_read(account: Account, storage: ObjectStorage) -> AccountRead:
 
 
 @router.post("", response_model=AccountRead, status_code=201)
-async def create_account(data: AccountCreate, service: AccountServiceDep) -> Account:
+async def create_account(
+    data: AccountCreate, service: AccountServiceDep, storage: StorageDep
+) -> AccountRead:
     try:
-        return await service.create(data)
+        account = await service.create(domain.AccountCreate(**data.model_dump()))
     except EmailAlreadyTaken as e:
         raise HTTPException(status_code=409, detail="Email already taken") from e
+    return to_read(account, storage)
 
 
 @router.get("/{account_id}", response_model=AccountRead)
@@ -49,7 +52,12 @@ async def update_account(
     storage: StorageDep,
 ) -> AccountRead:
     try:
-        return to_read(await service.update(account_id, data), storage)
+        return to_read(
+            await service.update(
+                account_id, domain.AccountUpdate(**data.model_dump(exclude_unset=True))
+            ),
+            storage,
+        )
     except AccountNotFound as e:
         raise HTTPException(status_code=404, detail="Account not found") from e
     except EmailAlreadyTaken as e:
