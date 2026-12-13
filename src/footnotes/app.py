@@ -12,10 +12,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.middleware.base import RequestResponseEndpoint
 
+from footnotes.accounts.routers import router
 from footnotes.config import get_settings
 from footnotes.db import engine, get_session
 from footnotes.log import init_logging, request_id_var
-from footnotes.routers import router
 
 
 @asynccontextmanager

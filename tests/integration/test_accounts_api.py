@@ -2,7 +2,7 @@ import uuid
 
 import pytest
 
-from footnotes.services import MAX_AVATAR_SIZE
+from footnotes.accounts.services import MAX_AVATAR_SIZE
 
 pytestmark = pytest.mark.anyio
 

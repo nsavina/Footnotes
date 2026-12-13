@@ -1,8 +1,8 @@
 import logging
 import uuid
 
-from footnotes.domain import Account, AccountCreate, AccountUpdate
-from footnotes.repositories import AccountRepository
+from footnotes.accounts.domain import Account, AccountCreate, AccountUpdate
+from footnotes.accounts.repositories import AccountRepository
 from footnotes.storage import ObjectStorage
 
 logger = logging.getLogger(__name__)

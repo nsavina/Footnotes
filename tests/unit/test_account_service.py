@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from footnotes.domain import Account, AccountCreate, AccountUpdate
-from footnotes.services import (
+from footnotes.accounts.domain import Account, AccountCreate, AccountUpdate
+from footnotes.accounts.services import (
     MAX_AVATAR_SIZE,
     AccountNotFound,
     AccountService,
