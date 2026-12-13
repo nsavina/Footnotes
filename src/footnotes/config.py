@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +20,9 @@ class Settings(BaseSettings):
     s3_public_url: str = "http://localhost:9000/footnotes"
 
     json_logs: bool = False
+
+    jwt_secret: SecretStr = SecretStr("dev-only-secret-change-me-in-production")
+    jwt_expire_minutes: int = 60
 
 
 @lru_cache
