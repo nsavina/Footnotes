@@ -1,9 +1,9 @@
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 
-from footnotes.models import Account
-from footnotes.schemas import AccountCreate, AccountUpdate
+from footnotes.domain import Account, AccountCreate, AccountUpdate
 from footnotes.services import (
     MAX_AVATAR_SIZE,
     AccountNotFound,
@@ -20,8 +20,21 @@ class FakeAccountRepository:
     def __init__(self) -> None:
         self.items: dict[uuid.UUID, Account] = {}
 
-    async def create(self, account: Account) -> Account:
-        account.id = uuid.uuid4()
+    async def create(self, data: AccountCreate) -> Account:
+        now = datetime.now(UTC)
+        account = Account(
+            id=uuid.uuid4(),
+            name=data.name,
+            email=data.email,
+            bio=data.bio,
+            avatar_key=None,
+            created_at=now,
+            updated_at=now,
+        )
+        self.items[account.id] = account
+        return account
+
+    async def save(self, account: Account) -> Account:
         self.items[account.id] = account
         return account
 
@@ -32,10 +45,10 @@ class FakeAccountRepository:
         return None
 
     async def get_by_id(self, account_id: uuid.UUID) -> Account | None:
-        return self.items.get(account_id)
-
-    async def save(self, account: Account) -> Account:
-        return account
+        account = self.items.get(account_id)
+        if account is None:
+            return None
+        return account.model_copy(deep=True)
 
     async def delete(self, account: Account) -> None:
         self.items.pop(account.id)
@@ -160,8 +173,8 @@ async def test_set_avatar_for_unknown_account_raises_not_found(service, storage)
 async def test_delete_removes_avatar_file(service, storage):
     account = await service.create(AccountCreate(name="Name", email="name@example.com"))
 
-    await service.set_avatar(account.id, b"test", "image/jpeg")
+    updated = await service.set_avatar(account.id, b"test", "image/jpeg")
     await service.delete(account.id)
 
-    assert account.avatar_key is not None
-    assert storage.files.get(account.avatar_key) is None
+    assert updated.avatar_key is not None
+    assert storage.files.get(updated.avatar_key) is None

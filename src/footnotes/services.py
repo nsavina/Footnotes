@@ -1,9 +1,8 @@
 import logging
 import uuid
 
-from footnotes.models import Account
+from footnotes.domain import Account, AccountCreate, AccountUpdate
 from footnotes.repositories import AccountRepository
-from footnotes.schemas import AccountCreate, AccountUpdate
 from footnotes.storage import ObjectStorage
 
 logger = logging.getLogger(__name__)
@@ -40,8 +39,7 @@ class AccountService:
     async def create(self, data: AccountCreate) -> Account:
         if await self.accounts.get_by_email(data.email) is not None:
             raise EmailAlreadyTaken(data.email)
-        account = Account(**data.model_dump())
-        account = await self.accounts.create(account)
+        account = await self.accounts.create(data)
         logger.info("account created", extra={"account_id": account.id})
         return account
 
