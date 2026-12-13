@@ -61,11 +61,17 @@ class AccountService:
             raise EmailAlreadyTaken(new_email)
         for field, value in changes.items():
             setattr(account, field, value)
-        return await self.accounts.save(account)
+        account = await self.accounts.save(account)
+        logger.info(
+            "account updated",
+            extra={"account_id": account.id, "fields": sorted(changes)},
+        )
+        return account
 
     async def delete(self, account_id: uuid.UUID) -> None:
         account = await self.get(account_id)
         await self.accounts.delete(account)
+        logger.info("account deleted", extra={"account_id": account_id})
         if account.avatar_key is not None:
             await self.storage.delete(account.avatar_key)
 
@@ -86,6 +92,7 @@ class AccountService:
         old_key = account.avatar_key
         account.avatar_key = key
         account = await self.accounts.save(account)
+        logger.info("account avatar set", extra={"account_id": account.id})
 
         if old_key is not None:
             await self.storage.delete(old_key)
