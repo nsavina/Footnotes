@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.middleware.base import RequestResponseEndpoint
 
 from footnotes.accounts.routers import router
+from footnotes.auth.routers import router as auth_router
 from footnotes.config import get_settings
 from footnotes.db import engine, get_session
 from footnotes.log import init_logging, request_id_var
@@ -27,7 +28,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Footnotes", lifespan=lifespan)
 app.include_router(router)
-
+app.include_router(auth_router)
 logger = logging.getLogger(__name__)
 
 
