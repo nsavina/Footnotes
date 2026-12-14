@@ -17,9 +17,7 @@ class AccountRepository:
 
     async def create(self, data: AccountCreate) -> Account:
         account = AccountModel(
-            name=data.name,
-            email=data.email,
-            bio=data.bio,
+            name=data.name, email=data.email, bio=data.bio, user_id=data.user_id
         )
         self.session.add(account)
         await self.session.flush()

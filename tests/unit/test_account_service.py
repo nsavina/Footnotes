@@ -28,6 +28,7 @@ class FakeAccountRepository:
             email=data.email,
             bio=data.bio,
             avatar_key=None,
+            user_id=data.user_id,
             created_at=now,
             updated_at=now,
         )
@@ -172,8 +173,8 @@ async def test_set_avatar_for_unknown_account_raises_not_found(service, storage)
 
 async def test_delete_removes_avatar_file(service, storage):
     account = await service.create(AccountCreate(name="Name", email="name@example.com"))
-
     updated = await service.set_avatar(account.id, b"test", "image/jpeg")
+
     await service.delete(account.id)
 
     assert updated.avatar_key is not None

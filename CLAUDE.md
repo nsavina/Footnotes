@@ -65,5 +65,7 @@ PostgreSQL and rolls each test back.
   and wait for approval before applying it. `migrations/` is excluded from ruff
   and mypy.
 - Inside `except`, re-raise with `raise` and translate with `raise X from e`.
+- Tests follow Arrange–Act–Assert: three blocks separated by one blank line and
+  one act per test; repeated setup goes into a fixture.
 - New dependencies go through `uv add` (`uv add --dev` for tooling); commit
   `uv.lock` together with `pyproject.toml`.
