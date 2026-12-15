@@ -12,7 +12,7 @@ class Account(BaseModel):
     email: str
     bio: str | None
     avatar_key: str | None
-    user_id: uuid.UUID | None
+    user_id: uuid.UUID
     created_at: datetime
     updated_at: datetime
 
@@ -21,7 +21,7 @@ class AccountCreate(BaseModel):
     name: str
     email: str
     bio: str | None = None
-    user_id: uuid.UUID | None = None
+    user_id: uuid.UUID
 
 
 class AccountUpdate(BaseModel):
