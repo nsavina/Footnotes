@@ -2,12 +2,16 @@ import logging
 
 from footnotes.auth.domain import User, UserCreate
 from footnotes.auth.repositories import UserRepository
-from footnotes.auth.security import hash_password
+from footnotes.auth.security import create_access_token, hash_password, verify_password
 
 logger = logging.getLogger(__name__)
 
 
 class EmailAlreadyRegistered(Exception):
+    pass
+
+
+class InvalidCredentials(Exception):
     pass
 
 
@@ -25,3 +29,10 @@ class AuthService:
         )
         logger.info("user registered", extra={"user_id": user.id})
         return user
+
+    async def login(self, email: str, password: str) -> str:
+        user = await self.users.get_by_email(email)
+        if not user or not verify_password(password, user.password_hash):
+            raise InvalidCredentials
+        logger.info("user logged in", extra={"user_id": user.id})
+        return create_access_token(user.id)

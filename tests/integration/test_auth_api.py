@@ -42,3 +42,38 @@ async def test_register_with_short_password_returns_422(register):
     response = await register(password="short")
 
     assert response.status_code == 422
+
+
+async def test_login_returns_token(client, register):
+    user = await register()
+
+    response = await client.post(
+        "/auth/login",
+        data={"username": user.json()["email"], "password": "password"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["access_token"]
+    assert body["token_type"] == "bearer"
+
+
+async def test_login_with_wrong_password_returns_401(client, register):
+    user = await register()
+    body = user.json()
+
+    response = await client.post(
+        "/auth/login",
+        data={"username": body["email"], "password": "wrong_password"},
+    )
+
+    assert response.status_code == 401
+
+
+async def test_login_with_unknown_email_returns_401(client):
+    response = await client.post(
+        "/auth/login",
+        data={"username": "unknown@example.com", "password": "password"},
+    )
+
+    assert response.status_code == 401
