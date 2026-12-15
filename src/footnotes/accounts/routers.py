@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, UploadFile
 
 import footnotes.accounts.domain as domain
+from footnotes.accounts.dependencies import AccountServiceDep
 from footnotes.accounts.schemas import AccountRead, AccountUpdate
 from footnotes.accounts.services import (
     AccountNotFound,
@@ -11,7 +12,7 @@ from footnotes.accounts.services import (
     UnsupportedAvatarType,
 )
 from footnotes.auth.dependencies import CurrentUserDep
-from footnotes.dependencies import AccountServiceDep, StorageDep
+from footnotes.dependencies import StorageDep
 from footnotes.storage import ObjectStorage
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])

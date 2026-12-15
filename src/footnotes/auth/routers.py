@@ -3,12 +3,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 
+from footnotes.accounts.dependencies import AccountServiceDep
 from footnotes.accounts.domain import AccountCreate
 from footnotes.accounts.services import EmailAlreadyTaken
 from footnotes.auth.dependencies import AuthServiceDep, CurrentUserDep
 from footnotes.auth.schemas import RegisterRequest, TokenResponse, UserRead
 from footnotes.auth.services import EmailAlreadyRegistered, InvalidCredentials
-from footnotes.dependencies import AccountServiceDep
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
