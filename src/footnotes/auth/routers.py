@@ -5,9 +5,10 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from footnotes.accounts.domain import AccountCreate
 from footnotes.accounts.services import EmailAlreadyTaken
+from footnotes.auth.dependencies import AuthServiceDep, CurrentUserDep
 from footnotes.auth.schemas import RegisterRequest, TokenResponse, UserRead
 from footnotes.auth.services import EmailAlreadyRegistered, InvalidCredentials
-from footnotes.dependencies import AccountServiceDep, AuthServiceDep
+from footnotes.dependencies import AccountServiceDep
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -42,3 +43,8 @@ async def login(
             status_code=401, detail="Incorrect email or password"
         ) from e
     return TokenResponse(access_token=token)
+
+
+@router.get("/me", response_model=UserRead)
+async def me(user: CurrentUserDep) -> UserRead:
+    return UserRead.model_validate(user)

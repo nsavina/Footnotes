@@ -43,14 +43,22 @@ class AccountService:
         logger.info("account created", extra={"account_id": account.id})
         return account
 
-    async def get(self, account_id: uuid.UUID) -> Account:
+    async def get(self, account_id: uuid.UUID, owner_id: uuid.UUID) -> Account:
         account = await self.accounts.get_by_id(account_id)
-        if account is None:
+        if account is None or account.user_id != owner_id:
             raise AccountNotFound(account_id)
         return account
 
-    async def update(self, account_id: uuid.UUID, data: AccountUpdate) -> Account:
-        account = await self.get(account_id)
+    async def get_by_owner(self, owner_id: uuid.UUID) -> Account:
+        account = await self.accounts.get_by_user_id(owner_id)
+        if account is None:
+            raise AccountNotFound(owner_id)
+        return account
+
+    async def update(
+        self, account_id: uuid.UUID, owner_id: uuid.UUID, data: AccountUpdate
+    ) -> Account:
+        account = await self.get(account_id, owner_id)
         changes = data.model_dump(exclude_unset=True)
         new_email = changes.get("email")
         if (
@@ -68,17 +76,21 @@ class AccountService:
         )
         return account
 
-    async def delete(self, account_id: uuid.UUID) -> None:
-        account = await self.get(account_id)
+    async def delete(self, account_id: uuid.UUID, owner_id: uuid.UUID) -> None:
+        account = await self.get(account_id, owner_id)
         await self.accounts.delete(account)
         logger.info("account deleted", extra={"account_id": account_id})
         if account.avatar_key is not None:
             await self.storage.delete(account.avatar_key)
 
     async def set_avatar(
-        self, account_id: uuid.UUID, content: bytes, content_type: str
+        self,
+        account_id: uuid.UUID,
+        owner_id: uuid.UUID,
+        content: bytes,
+        content_type: str,
     ) -> Account:
-        account = await self.get(account_id)
+        account = await self.get(account_id, owner_id)
 
         extension = AVATAR_EXTENSIONS.get(content_type)
         if extension is None:

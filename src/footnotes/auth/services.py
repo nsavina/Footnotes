@@ -1,4 +1,5 @@
 import logging
+import uuid
 
 from footnotes.auth.domain import User, UserCreate
 from footnotes.auth.repositories import UserRepository
@@ -36,3 +37,6 @@ class AuthService:
             raise InvalidCredentials
         logger.info("user logged in", extra={"user_id": user.id})
         return create_access_token(user.id)
+
+    async def get_user(self, user_id: uuid.UUID) -> User | None:
+        return await self.users.get_by_id(user_id)

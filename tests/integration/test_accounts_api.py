@@ -7,38 +7,22 @@ from footnotes.accounts.services import MAX_AVATAR_SIZE
 pytestmark = pytest.mark.anyio
 
 
-@pytest.fixture
-def create_account(client):
-    async def _create(name: str = "Name", email: str = "name@example.com"):
-        response = await client.post("/accounts", json={"name": name, "email": email})
-        return response
+async def test_get_my_account_returns_200(client, sign_up):
+    headers, account_id = await sign_up()
 
-    return _create
+    response = await client.get("/accounts/me", headers=headers)
 
-
-async def test_create_account_returns_201(create_account):
-    response = await create_account()
-
-    assert response.status_code == 201
+    assert response.status_code == 200
     body = response.json()
+    assert body["id"] == account_id
     assert body["email"] == "name@example.com"
-    assert "id" in body
+    assert body["name"] == "Name"
 
 
-async def test_create_account_with_taken_email_returns_409(create_account):
-    first = await create_account()
+async def test_get_account_returns_200(client, sign_up):
+    headers, account_id = await sign_up()
 
-    second = await create_account("Name 2")
-
-    assert first.status_code == 201
-    assert second.status_code == 409
-
-
-async def test_get_account_returns_200(client, create_account):
-    created = await create_account()
-    account_id = created.json()["id"]
-
-    response = await client.get(f"/accounts/{account_id}")
+    response = await client.get(f"/accounts/{account_id}", headers=headers)
 
     assert response.status_code == 200
     body = response.json()
@@ -46,19 +30,47 @@ async def test_get_account_returns_200(client, create_account):
     assert body["id"] == account_id
 
 
-async def test_get_unknown_account_returns_404(client):
-    unknown_id = uuid.uuid4()
+async def test_get_account_without_token_returns_401(client, sign_up):
+    _, account_id = await sign_up()
 
-    response = await client.get(f"/accounts/{unknown_id}")
+    response = await client.get(f"/accounts/{account_id}")
+
+    assert response.status_code == 401
+
+
+async def test_get_account_with_invalid_token_returns_401(client, sign_up):
+    _, account_id = await sign_up()
+    headers = {"Authorization": "Bearer not-a-token"}
+
+    response = await client.get(f"/accounts/{account_id}", headers=headers)
+
+    assert response.status_code == 401
+
+
+async def test_get_account_of_another_user_returns_404(client, sign_up):
+    _, account_id = await sign_up()
+    other_headers, _ = await sign_up(email="other@example.com", name="Other")
+
+    response = await client.get(f"/accounts/{account_id}", headers=other_headers)
 
     assert response.status_code == 404
 
 
-async def test_update_account_changes_only_sent_fields(client, create_account):
-    created = await create_account()
-    account_id = created.json()["id"]
+async def test_get_unknown_account_returns_404(client, sign_up):
+    headers, _ = await sign_up()
+    unknown_id = uuid.uuid4()
 
-    response = await client.patch(f"/accounts/{account_id}", json={"name": "New Name"})
+    response = await client.get(f"/accounts/{unknown_id}", headers=headers)
+
+    assert response.status_code == 404
+
+
+async def test_update_account_changes_only_sent_fields(client, sign_up):
+    headers, account_id = await sign_up()
+
+    response = await client.patch(
+        f"/accounts/{account_id}", json={"name": "New Name"}, headers=headers
+    )
 
     assert response.status_code == 200
     body = response.json()
@@ -67,47 +79,55 @@ async def test_update_account_changes_only_sent_fields(client, create_account):
     assert body["id"] == account_id
 
 
-async def test_delete_account_returns_204_then_404(client, create_account):
-    created = await create_account()
-    account_id = created.json()["id"]
+async def test_update_account_of_another_user_returns_404(client, sign_up):
+    _, account_id = await sign_up()
+    other_headers, _ = await sign_up(email="other@example.com", name="Other")
 
-    response = await client.delete(f"/accounts/{account_id}")
+    response = await client.patch(
+        f"/accounts/{account_id}", json={"name": "Hacked"}, headers=other_headers
+    )
 
-    assert response.status_code == 204
-    response_get = await client.get(f"/accounts/{account_id}")
-    assert response_get.status_code == 404
+    assert response.status_code == 404
 
 
 @pytest.mark.parametrize(
     "payload",
     [
-        {"name": "", "email": "name@example.com"},
-        {"name": "a" * 101, "email": "name@example.com"},
-        {"name": "Name", "email": "not-an-email"},
-        {"name": "Name"},
-        {
-            "name": "Name",
-            "email": "name@example.com",
-            "bio": "Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur? Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur?",
-        },
-        {"name": "   ", "email": "name@example.com"},
+        {"name": ""},
+        {"name": "a" * 101},
+        {"name": "   "},
+        {"name": None},
+        {"email": "not-an-email"},
+        {"bio": "a" * 501},
     ],
 )
-async def test_create_account_with_invalid_data_returns_422(client, payload):
-    response = await client.post("/accounts", json=payload)
+async def test_update_account_with_invalid_data_returns_422(client, sign_up, payload):
+    headers, account_id = await sign_up()
+
+    response = await client.patch(
+        f"/accounts/{account_id}", json=payload, headers=headers
+    )
 
     assert response.status_code == 422
 
 
-async def test_upload_avatar_returns_url_and_stores_file(
-    client, create_account, storage
-):
-    created = await create_account()
-    account_id = created.json()["id"]
+async def test_delete_account_returns_204_then_404(client, sign_up):
+    headers, account_id = await sign_up()
+
+    response = await client.delete(f"/accounts/{account_id}", headers=headers)
+
+    assert response.status_code == 204
+    response_get = await client.get(f"/accounts/{account_id}", headers=headers)
+    assert response_get.status_code == 404
+
+
+async def test_upload_avatar_returns_url_and_stores_file(client, sign_up, storage):
+    headers, account_id = await sign_up()
 
     response = await client.put(
         f"/accounts/{account_id}/avatar",
         files={"file": ("avatar.jpg", b"fake image bytes", "image/jpeg")},
+        headers=headers,
     )
 
     assert response.status_code == 200
@@ -116,51 +136,53 @@ async def test_upload_avatar_returns_url_and_stores_file(
     assert len(storage.files) == 1
 
 
-async def test_upload_avatar_for_unknown_account_returns_404(client):
+async def test_upload_avatar_for_unknown_account_returns_404(client, sign_up):
+    headers, _ = await sign_up()
     unknown_id = uuid.uuid4()
 
     response = await client.put(
         f"/accounts/{unknown_id}/avatar",
         files={"file": ("avatar.jpg", b"fake image bytes", "image/jpeg")},
+        headers=headers,
     )
 
     assert response.status_code == 404
 
 
-async def test_upload_avatar_with_unsupported_type_returns_415(client, create_account):
-    created = await create_account()
-    account_id = created.json()["id"]
+async def test_upload_avatar_with_unsupported_type_returns_415(client, sign_up):
+    headers, account_id = await sign_up()
 
     response = await client.put(
         f"/accounts/{account_id}/avatar",
         files={"file": ("avatar.txt", b"fake image bytes", "text/plain")},
+        headers=headers,
     )
 
     assert response.status_code == 415
 
 
-async def test_upload_avatar_too_large_returns_413(client, create_account):
-    created = await create_account()
-    account_id = created.json()["id"]
+async def test_upload_avatar_too_large_returns_413(client, sign_up):
+    headers, account_id = await sign_up()
     too_large = b"x" * (MAX_AVATAR_SIZE + 1)
 
     response = await client.put(
         f"/accounts/{account_id}/avatar",
         files={"file": ("avatar.jpg", too_large, "image/jpeg")},
+        headers=headers,
     )
 
     assert response.status_code == 413
 
 
-async def test_get_account_returns_avatar_url_after_upload(client, create_account):
-    created = await create_account()
-    account_id = created.json()["id"]
+async def test_get_account_returns_avatar_url_after_upload(client, sign_up):
+    headers, account_id = await sign_up()
     await client.put(
         f"/accounts/{account_id}/avatar",
         files={"file": ("avatar.jpg", b"fake image bytes", "image/jpeg")},
+        headers=headers,
     )
 
-    response = await client.get(f"/accounts/{account_id}")
+    response = await client.get(f"/accounts/{account_id}", headers=headers)
 
     assert response.status_code == 200
     body = response.json()

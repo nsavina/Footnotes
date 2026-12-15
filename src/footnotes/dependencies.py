@@ -5,8 +5,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from footnotes.accounts.repositories import AccountRepository
 from footnotes.accounts.services import AccountService
-from footnotes.auth.repositories import UserRepository
-from footnotes.auth.services import AuthService
 from footnotes.config import get_settings
 from footnotes.db import get_session
 from footnotes.storage import ObjectStorage, S3ObjectStorage
@@ -33,11 +31,4 @@ def get_account_service(
     return AccountService(AccountRepository(session), storage)
 
 
-def get_auth_service(
-    session: Annotated[AsyncSession, Depends(get_session)],
-) -> AuthService:
-    return AuthService(UserRepository(session))
-
-
-AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
