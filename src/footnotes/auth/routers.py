@@ -1,9 +1,12 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import OAuth2PasswordRequestForm
 
 from footnotes.accounts.domain import AccountCreate
 from footnotes.accounts.services import EmailAlreadyTaken
-from footnotes.auth.schemas import RegisterRequest, UserRead
-from footnotes.auth.services import EmailAlreadyRegistered
+from footnotes.auth.schemas import RegisterRequest, TokenResponse, UserRead
+from footnotes.auth.services import EmailAlreadyRegistered, InvalidCredentials
 from footnotes.dependencies import AccountServiceDep, AuthServiceDep
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -25,3 +28,17 @@ async def register(
         raise HTTPException(status_code=409, detail="Email already registered") from e
     except EmailAlreadyTaken as e:
         raise HTTPException(status_code=409, detail="Email already taken") from e
+
+
+@router.post("/login", response_model=TokenResponse)
+async def login(
+    form: Annotated[OAuth2PasswordRequestForm, Depends()],
+    auth: AuthServiceDep,
+) -> TokenResponse:
+    try:
+        token = await auth.login(form.username, form.password)
+    except InvalidCredentials as e:
+        raise HTTPException(
+            status_code=401, detail="Incorrect email or password"
+        ) from e
+    return TokenResponse(access_token=token)

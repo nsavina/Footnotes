@@ -14,3 +14,8 @@ class UserRead(BaseModel):
 
     id: uuid.UUID
     email: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
