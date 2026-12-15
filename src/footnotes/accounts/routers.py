@@ -3,14 +3,16 @@ import uuid
 from fastapi import APIRouter, HTTPException, UploadFile
 
 import footnotes.accounts.domain as domain
-from footnotes.accounts.schemas import AccountCreate, AccountRead, AccountUpdate
+from footnotes.accounts.dependencies import AccountServiceDep
+from footnotes.accounts.schemas import AccountRead, AccountUpdate
 from footnotes.accounts.services import (
     AccountNotFound,
     AvatarTooLarge,
     EmailAlreadyTaken,
     UnsupportedAvatarType,
 )
-from footnotes.dependencies import AccountServiceDep, StorageDep
+from footnotes.auth.dependencies import CurrentUserDep
+from footnotes.dependencies import StorageDep
 from footnotes.storage import ObjectStorage
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
@@ -23,23 +25,25 @@ def to_read(account: domain.Account, storage: ObjectStorage) -> AccountRead:
     return data
 
 
-@router.post("", response_model=AccountRead, status_code=201)
-async def create_account(
-    data: AccountCreate, service: AccountServiceDep, storage: StorageDep
+@router.get("/me", response_model=AccountRead)
+async def get_my_account(
+    user: CurrentUserDep, service: AccountServiceDep, storage: StorageDep
 ) -> AccountRead:
     try:
-        account = await service.create(domain.AccountCreate(**data.model_dump()))
-    except EmailAlreadyTaken as e:
-        raise HTTPException(status_code=409, detail="Email already taken") from e
-    return to_read(account, storage)
+        return to_read(await service.get_by_owner(user.id), storage)
+    except AccountNotFound as e:
+        raise HTTPException(status_code=404, detail="Account not found") from e
 
 
 @router.get("/{account_id}", response_model=AccountRead)
 async def get_account(
-    account_id: uuid.UUID, service: AccountServiceDep, storage: StorageDep
+    account_id: uuid.UUID,
+    user: CurrentUserDep,
+    service: AccountServiceDep,
+    storage: StorageDep,
 ) -> AccountRead:
     try:
-        return to_read(await service.get(account_id), storage)
+        return to_read(await service.get(account_id, user.id), storage)
     except AccountNotFound as e:
         raise HTTPException(status_code=404, detail="Account not found") from e
 
@@ -47,6 +51,7 @@ async def get_account(
 @router.patch("/{account_id}", response_model=AccountRead)
 async def update_account(
     account_id: uuid.UUID,
+    user: CurrentUserDep,
     data: AccountUpdate,
     service: AccountServiceDep,
     storage: StorageDep,
@@ -54,7 +59,9 @@ async def update_account(
     try:
         return to_read(
             await service.update(
-                account_id, domain.AccountUpdate(**data.model_dump(exclude_unset=True))
+                account_id,
+                user.id,
+                domain.AccountUpdate(**data.model_dump(exclude_unset=True)),
             ),
             storage,
         )
@@ -65,9 +72,11 @@ async def update_account(
 
 
 @router.delete("/{account_id}", status_code=204)
-async def delete_account(account_id: uuid.UUID, service: AccountServiceDep) -> None:
+async def delete_account(
+    account_id: uuid.UUID, user: CurrentUserDep, service: AccountServiceDep
+) -> None:
     try:
-        await service.delete(account_id)
+        await service.delete(account_id, user.id)
     except AccountNotFound as e:
         raise HTTPException(status_code=404, detail="Account not found") from e
 
@@ -75,13 +84,16 @@ async def delete_account(account_id: uuid.UUID, service: AccountServiceDep) -> N
 @router.put("/{account_id}/avatar", response_model=AccountRead)
 async def upload_avatar(
     account_id: uuid.UUID,
+    user: CurrentUserDep,
     file: UploadFile,
     service: AccountServiceDep,
     storage: StorageDep,
 ) -> AccountRead:
     content = await file.read()
     try:
-        account = await service.set_avatar(account_id, content, file.content_type or "")
+        account = await service.set_avatar(
+            account_id, user.id, content, file.content_type or ""
+        )
     except AccountNotFound as e:
         raise HTTPException(status_code=404, detail="Account not found") from e
     except UnsupportedAvatarType as e:

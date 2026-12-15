@@ -54,11 +54,16 @@ Then open http://localhost:8000/docs for the interactive API docs. The storage c
 | ------ | --------- | ------------------------------------ |
 | GET    | `/`       | Redirects to `/docs`                 |
 | GET    | `/health` | Health check incl. database, 503 if the database is down |
-| POST   | `/accounts` | Create an account, 409 if the email is taken |
+| POST   | `/auth/register` | Create a user and their account, 409 if the email is taken |
+| POST   | `/auth/login` | OAuth2 password form (`username` is the email); returns a bearer token, 401 on wrong credentials |
+| GET    | `/auth/me` | The signed-in user |
+| GET    | `/accounts/me` | The signed-in user's account |
 | GET    | `/accounts/{id}` | Get an account, 404 if not found |
 | PATCH  | `/accounts/{id}` | Update the sent fields, 404 / 409 |
 | DELETE | `/accounts/{id}` | Delete an account and its avatar file, 204, 404 if not found |
 | PUT    | `/accounts/{id}/avatar` | Upload or replace the avatar (multipart `file`; JPEG, PNG or WebP up to 5 MB), 404 / 413 / 415 |
+
+`/auth/me` and every `/accounts` route need `Authorization: Bearer <token>`: 401 without a valid token, 404 for an account that belongs to another user.
 
 Account responses include `avatar_url`: a public link built from the storage address and the stored key, or `null` when there is no avatar.
 
@@ -71,7 +76,7 @@ src/footnotes/
   config.py        # settings from env / .env
   db.py            # SQLAlchemy engine, session per request, Base for models
   storage.py       # ObjectStorage interface and its S3 implementation
-  dependencies.py  # FastAPI dependencies that build services and the storage
+  dependencies.py  # FastAPI dependencies shared by modules (the storage)
   accounts/
     domain.py        # domain objects passed between the layers
     models.py        # SQLAlchemy models (database tables)
@@ -79,6 +84,11 @@ src/footnotes/
     repositories.py  # database queries
     services.py      # business rules and domain errors
     routers.py       # HTTP endpoints, errors mapped to status codes
+    dependencies.py  # builds the account service
+  auth/
+    security.py      # password hashing and JWT helpers
+    domain.py, models.py, schemas.py, repositories.py, services.py, routers.py
+    dependencies.py  # builds the auth service; current-user dependency
 migrations/        # Alembic migrations
 scripts/
   init_storage.py  # creates the bucket and applies the public-read policy

@@ -52,7 +52,8 @@ same files; `accounts/` is the first one:
 - `accounts/domain.py` — domain objects passed between the layers
 - `accounts/models.py` — SQLAlchemy tables; used only by the repository
 - `accounts/schemas.py` — Pydantic request and response schemas; used only by the router
-- `dependencies.py` — wiring: session → repository → service
+- `accounts/dependencies.py` — wiring: session → repository → service
+- `dependencies.py` — wiring shared by modules (the storage)
 - `db.py` — engine and the request-scoped session, which commits or rolls back
 
 Tests: `tests/unit` runs without a database, `tests/integration` hits a real

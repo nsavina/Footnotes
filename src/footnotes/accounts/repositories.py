@@ -46,6 +46,13 @@ class AccountRepository:
         account = result.first()
         return None if account is None else map_model_to_entity(account)
 
+    async def get_by_user_id(self, user_id: uuid.UUID) -> Account | None:
+        result = await self.session.scalars(
+            select(AccountModel).where(AccountModel.user_id == user_id)
+        )
+        account = result.first()
+        return None if account is None else map_model_to_entity(account)
+
     async def delete(self, account: Account) -> None:
         model = await self.session.get(AccountModel, account.id)
         if model is None:
